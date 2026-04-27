@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- إعدادات تطبيق الويب PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>تقييمات المعلمين - نظام الغياب الذكي</title>
+    <!-- استيراد خط تجوال -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+
+    <style>
+        :root {
+            /* ألوان Dark Glassmorphism الأساسية */
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --primary: #f59e0b; /* ذهبي للتقييمات */
+            --primary-hover: #d97706;
+            --secondary: #818cf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --glass-blur: blur(12px);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 40px 20px;
+            padding: 30px;
+            background: var(--surface-color);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--glass-shadow);
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text-main);
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        /* تنسيق مستطيلات التقييمات */
+        .ratings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .rating-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .rating-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border-color: var(--primary);
+        }
+
+        /* حالة التقييم المقروء */
+        .rating-card.read {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: var(--success);
+        }
+
+        .rating-card.read:hover {
+            background: rgba(16, 185, 129, 0.25);
+        }
+
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .teacher-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .rating-card.read .teacher-name {
+            color: #34d399; /* أخضر فاتح */
+        }
+
+        .rating-meta {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .stars-display {
+            color: var(--primary);
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--primary);
+        }
+
+        .rating-card.read .status-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            content: "تمت المراجعة";
+        }
+
+        /* النافذة المنبثقة (Modal) */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            box-shadow: var(--glass-shadow);
+            color: var(--text-main);
+            transform: translateY(20px);
+            animation: slideUp 0.3s forwards;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @keyframes slideUp {
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .modal h3 {
+            margin-top: 0;
+            color: var(--primary);
+            text-align: center;
+            font-size: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            margin-bottom: 15px;
+        }
+
+        .detail-label {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: block;
+            font-weight: bold;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            word-wrap: break-word;
+        }
+
+        .suggestion-text {
+            min-height: 80px;
+            white-space: pre-wrap;
+            font-style: italic;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Loader */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="particles-js"></div>
+
+    <div class="container">
+        <h1>تقييمات المعلمين</h1>
+        <div class="subtitle">استعراض التقييمات والمقترحات الواردة من المعلمين</div>
+
+        <div id="ratingsList" class="ratings-list">
+            <div class="loading">
+                <div class="spinner"></div>
+                <div>جاري جلب التقييمات...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة عرض التفاصيل (Modal) -->
+    <div id="ratingModal" class="overlay">
+        <div class="modal">
+            <h3>تفاصيل التقييم</h3>
+
+            <div class="detail-row">
+                <span class="detail-label">اسم المعلم:</span>
+                <div id="mName" class="detail-value"></div>
+            </div>
+
+            <div class="detail-row" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <span class="detail-label">التاريخ والوقت:</span>
+                    <div id="mDateTime" class="detail-value" dir="ltr" style="text-align: right;"></div>
+                </div>
+                <div style="flex: 1;">
+                    <span class="detail-label">التقييم:</span>
+                    <div id="mRating" class="detail-value stars-display" style="text-align: center;"></div>
+                </div>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">البريد الإلكتروني:</span>
+                <div id="mEmail" class="detail-value"></div>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">المقترحات / الملاحظات:</span>
+                <div id="mSuggestion" class="detail-value suggestion-text"></div>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="btnMarkRead" class="btn btn-success" onclick="markAsRead()">تمت المراجعة</button>
+                <button class="btn btn-secondary" onclick="closeModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // إعداد جزيئات الخلفية
+        particlesJS('particles-js', {
+            "particles": {
+                "number": { "value": 50, "density": { "enable": true, "value_area": 800 } },
+                "color": { "value": "#f59e0b" },
+                "shape": { "type": "circle" },
+                "opacity": { "value": 0.2, "random": false },
+                "size": { "value": 3, "random": true },
+                "line_linked": { "enable": true, "distance": 150, "color": "#f59e0b", "opacity": 0.1, "width": 1 },
+                "move": { "enable": true, "speed": 2, "direction": "none", "random": false, "straight": false, "out_mode": "out", "bounce": false }
+            },
+            "interactivity": {
+                "detect_on": "canvas",
+                "events": { "onhover": { "enable": true, "mode": "grab" }, "onclick": { "enable": true, "mode": "push" }, "resize": true },
+                "modes": { "grab": { "distance": 140, "line_linked": { "opacity": 0.5 } }, "push": { "particles_nb": 4 } }
+            },
+            "retina_detect": true
+        });
+
+        // ---------------------------------------------------------
+        // ضع رابط الـ Web App URL الخاص بجوجل شيت التقييمات هنا
+        // يجب تحديث كود Apps Script ليتضمن دالة doGet() أيضاً
+        // ---------------------------------------------------------
+        const GET_RATINGS_URL = "https://script.google.com/macros/s/AKfycbxh__1yqzRm9GCYWjUwRZnYRoDIEes7X0DaMzu3U-XIhf_TtKLcVucyFOOHo4wxHo4N/exec";
+
+        // بيانات تجريبية (Dummy Data) تستخدم في حال عدم وضع الرابط أو فشل الاتصال
+        const dummyRatings = [
+            {
+                id: "rat_1",
+                date: "2026-04-27 10:15:00",
+                name: "أحمد السعيد",
+                email: "ahmed@example.com",
+                rating: "5",
+                suggestion: "النظام ممتاز جداً وسهل الاستخدام، أتمنى إضافة ميزة تصدير التقارير إلى PDF."
+            },
+            {
+                id: "rat_2",
+                date: "2026-04-26 14:30:22",
+                name: "يوسف أحمد",
+                email: "yousef@example.com",
+                rating: "4",
+                suggestion: "واجهة النظام جميلة وسلسة. هناك بعض التأخير في تحميل صفحة إحصائيات الغياب."
+            },
+            {
+                id: "rat_3",
+                date: "2026-04-25 09:05:10",
+                name: "محمد صالح",
+                email: "mohamed@example.com",
+                rating: "5",
+                suggestion: "لا يوجد مقترحات إضافية، العمل رائع."
+            }
+        ];
+
+        let ratingsData = [];
+        let currentRatingId = null;
+
+        // دالة تحويل الرقم لنجوم
+        function getStars(ratingNum) {
+            const num = parseInt(ratingNum) || 0;
+            return '★'.repeat(num) + '☆'.repeat(5 - num);
+        }
+
+        // دالة لجلب البيانات من الشيت
+        async function fetchRatings() {
+            if (GET_RATINGS_URL === "YOUR_GOOGLE_SCRIPT_WEB_APP_URL_HERE") {
+                console.warn("لم يتم تعيين رابط Google Script. سيتم استخدام البيانات التجريبية.");
+                useDummyData();
+                return;
+            }
+
+            try {
+                const response = await fetch(GET_RATINGS_URL);
+                if (!response.ok) throw new Error("Network response was not ok");
+
+                const data = await response.json();
+
+                // تحويل البيانات من المصفوفة لتكون جاهزة للعرض
+                ratingsData = data.map((item, index) => ({
+                    id: 'rat_' + index + '_' + new Date(item.date).getTime(),
+                    date: item.date,
+                    name: item.name,
+                    email: item.email,
+                    rating: item.rating,
+                    suggestion: item.suggestion || "لا توجد مقترحات"
+                }));
+                
+                // ترتيب عكسي (الأحدث أولاً)
+                ratingsData.reverse();
+                
+                renderRatings();
+            } catch (error) {
+                console.warn("فشل في جلب البيانات من الشيت. سيتم عرض البيانات التجريبية.", error);
+                useDummyData();
+            }
+        }
+
+        function useDummyData() {
+            ratingsData = dummyRatings;
+            renderRatings();
+        }
+
+        // دالة لعرض التقييمات في القائمة
+        function renderRatings() {
+            const listContainer = document.getElementById("ratingsList");
+            listContainer.innerHTML = "";
+
+            if (!ratingsData || ratingsData.length === 0) {
+                listContainer.innerHTML = "<div style='text-align:center; color: var(--text-muted); padding: 20px;'>لا توجد تقييمات مسجلة حالياً.</div>";
+                return;
+            }
+
+            // استرجاع الحالات المقروءة من localStorage
+            const readRatings = JSON.parse(localStorage.getItem("readRatings") || "[]");
+
+            ratingsData.forEach((rat, index) => {
+                const isRead = readRatings.includes(rat.id);
+                const stars = getStars(rat.rating);
+
+                const card = document.createElement("div");
+                card.className = `rating-card ${isRead ? 'read' : ''}`;
+                card.onclick = () => openModal(index);
+
+                // استخراج التاريخ فقط للعرض المختصر
+                const shortDate = rat.date.split(" ")[0];
+
+                card.innerHTML = `
+                    <div class="card-info">
+                        <span class="teacher-name">${rat.name}</span>
+                        <span class="rating-meta">
+                            <span>📅 ${shortDate}</span>
+                            <span class="stars-display">${stars}</span>
+                        </span>
+                    </div>
+                    <div class="status-badge">
+                        ${isRead ? 'تمت المراجعة' : 'جديد'}
+                    </div>
+                `;
+
+                listContainer.appendChild(card);
+            });
+        }
+
+        // دالة فتح النافذة المنبثقة
+        function openModal(index) {
+            const rat = ratingsData[index];
+            currentRatingId = rat.id;
+
+            document.getElementById("mName").textContent = rat.name;
+            document.getElementById("mDateTime").textContent = rat.date;
+            document.getElementById("mRating").textContent = getStars(rat.rating);
+            document.getElementById("mEmail").textContent = rat.email;
+            document.getElementById("mSuggestion").textContent = rat.suggestion;
+
+            // تحديث حالة زر "تمت المراجعة"
+            const readRatings = JSON.parse(localStorage.getItem("readRatings") || "[]");
+            const btnMarkRead = document.getElementById("btnMarkRead");
+
+            if (readRatings.includes(currentRatingId)) {
+                btnMarkRead.style.display = "none";
+            } else {
+                btnMarkRead.style.display = "block";
+            }
+
+            document.getElementById("ratingModal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("ratingModal").style.display = "none";
+            currentRatingId = null;
+        }
+
+        // دالة تغيير حالة التقييم إلى "تمت المراجعة"
+        function markAsRead() {
+            if (!currentRatingId) return;
+
+            let readRatings = JSON.parse(localStorage.getItem("readRatings") || "[]");
+
+            if (!readRatings.includes(currentRatingId)) {
+                readRatings.push(currentRatingId);
+                localStorage.setItem("readRatings", JSON.stringify(readRatings));
+            }
+
+            // إعادة رسم القائمة وإغلاق النافذة
+            renderRatings();
+            closeModal();
+        }
+
+        // إغلاق النافذة عند النقر خارجها
+        window.onclick = function(event) {
+            const modal = document.getElementById("ratingModal");
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // بدء التشغيل
+        window.onload = () => {
+            fetchRatings();
+        };
+    </script>
+    <!-- تسجيل Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+
+</html>
